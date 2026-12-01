@@ -150,6 +150,10 @@ As ADR §5.4 has it (amended 2026-10-16 with the implementation):
   decision IBCAdmin holds, and a Rebind of it runs the approved decision a second time, or lands a superseded limits
   or settings decision (kinds 4, 11), guardian seats (kind 3), verifier migration (kind 6 op 2), upgrade or hand-over (kinds 7, 9) or role grant (kind 8) after a newer one, undoing it. Governance answers by cancelling the copy by its number (or
   the burned number before anyone rebinds it); the emergency recovery (§7.12) covers a verifier that keeps forging.
+  The horizon bounds the forward reach only: below the head a cancel reaches every pending decision of the epoch,
+  whatever its kind or age, a pending kind 6 or kind 10 included (`execute` cancels a tombstoned decision before
+  its delay and hold checks), and a rebound copy is recorded afresh, so its 7-day delay starts again. With recovery disabled
+  nothing covers a verifier that keeps forging: it cancels a pre-recorded repair and every copy of it.
 - A conflict (other bytes at a recorded or buffered number) keeps the first bytes and sets IBCAdmin's conflict
   flag, which defers every 7-day decision except a seat change (kind 3, which only a hold delays, by its anchor
   rule) and a hand-over (kind 9, which flags, a conflict's included, and holds defer no longer than their anchors
@@ -620,7 +624,9 @@ one incident is never counted by another; nothing is counted on the live client.
   ordinary channel loss (the epoch client frozen or expired, governance unable to reach Ethereum) leaves no path to
   a new route unless a suitable repair was already recorded before the loss: a kind 6 op 2 migrating the epoch
   client to a healthy verifier (enough when the old history is trusted: `migrateClient` needs the old client to
-  exist, not to be active), or a kind 6 client and a kind 10. Otherwise the frozen or expired client refuses every
+  exist, not to be active), or a kind 6 client and a kind 10. Such a repair holds only for a loss with no forger:
+  while it is pending, a forged cancel cancels it like any decision, so a party able to forge governance packets
+  (a compromised verifier of the epoch client) is not answered by it. Otherwise the frozen or expired client refuses every
   proof, so new proof-based processing on the route stops (acks, timeouts, receives, redemptions); refunds already
   owed, queued or parked, stay claimable (`claim`, `claimParked`) subject to their ordinary gates, backing and meter.
   The rest of the escrow's backing can become permanently stranded. A fresh deployment cannot recover it. A client
