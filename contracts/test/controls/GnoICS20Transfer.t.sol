@@ -104,27 +104,22 @@ contract GnoICS20TransferTest is ControlsFixture {
         ctl.setLimits(clientId, address(usdc), T.Limits(1, uint256(type(uint128).max) + 1, 1, 0, 0, 0));
         vm.expectRevert(T.GnoBadLimits.selector);
         ctl.setLimits(clientId, address(usdc), T.Limits(1, 1, 1, 5, 6, 0));
-        // the unit: a shift of at most 28; caps that let anything through let one unit through; a send interval
-        // that holds a whole unit (no maximum: up to 2^96 - 1)
+        // the shift's bound (that the limits pass one unit is kind 4's check: test_kind4_shift)
         vm.expectRevert(T.GnoBadLimits.selector);
         ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, 0, 29));
         vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(999, 1000, 1000, 0, 0, 3));
-        vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 999, 1000, 0, 0, 3));
-        vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1000, 1999, 1001, 3));
-        vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 999, 0, 3));
-        vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, uint256(type(uint96).max), 28));
-        vm.expectRevert(T.GnoBadLimits.selector);
         ctl.setQuarantine(clientId, 366 days);
-        // at the bounds: closed receives (0) with any shift, the largest shift, an interval of exactly one unit
         ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, 0, 28));
-        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1, 2000, 1001, 3));
-        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1, 1000, 0, 3));
         vm.stopPrank();
+    }
+
+    /// @notice Every deployed contract fits EIP-170's 24,576 bytes, under the settings the tests and the
+    /// deployment share (foundry.toml): the transfer app, its controls module and IBCAdmin's executor are close.
+    function test_contractsWithinEIP170() public view {
+        address[4] memory cs = [d.ics20Implementation, d.ics20Controls, d.ibcAdmin, d.ibcAdminExec];
+        for (uint256 i = 0; i < cs.length; i++) {
+            assertLe(cs[i].code.length, 24_576, "a contract past EIP-170");
+        }
     }
 
     // ============================================================================================= receives ==

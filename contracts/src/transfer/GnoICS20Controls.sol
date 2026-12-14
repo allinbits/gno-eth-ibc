@@ -305,7 +305,13 @@ contract GnoICS20Controls is IGnoICS20ControlsTypes, ReentrancyGuardTransient, A
         restricted
         nonReentrant
     {
-        require(TokenLimits.valid(token, l), GnoBadLimits());
+        // the bounds; that the limits pass one unit is kind 4's check (TokenLimits.valid, in IBCAdminExec), the
+        // only path besides the deployment's gno-native launch limits (shift 0), kept out of this module for size
+        require(
+            token != address(0) && l.dayCap <= LeakyBucket.MAX_CAP && l.refundCap <= LeakyBucket.MAX_CAP
+                && (l.sendMax == 0 || l.sendMin <= l.sendMax) && l.shift <= TokenLimits.MAX_SHIFT,
+            GnoBadLimits()
+        );
         // receive limits (which enable receives) wait for the route's quarantine
         require(GnoTransferStorage.routeFor(clientId).quarantineArmed, GnoBadLimits());
         GnoTransferStorage.TokenControls storage t = _g().tokens[GnoTransferStorage.routeHash(clientId)][token];
@@ -551,14 +557,7 @@ contract GnoICS20Controls is IGnoICS20ControlsTypes, ReentrancyGuardTransient, A
         return GnoTransferStorage.refundsHeld(GnoTransferStorage.routeHash(clientId));
     }
 
-    /// @notice See IGnoICS20Controls.
-    function limits(string calldata clientId, address token) external view delegated returns (LimitsView memory v) {
-        GnoTransferStorage.TokenControls storage t = _g().tokens[GnoTransferStorage.routeHash(clientId)][token];
-        v.set = t.set;
-        v.limits = t.limits;
-        v.receiveLevel = LeakyBucket.level(t.received, t.limits.dayCap, uint64(block.timestamp));
-        v.refundLevel = LeakyBucket.level(t.refunded, t.limits.refundCap, uint64(block.timestamp));
-    }
+    // limits(clientId, token) is served by GnoICS20Transfer itself, which keeps this module within EIP-170.
 
     /// @notice See IGnoICS20Controls.
     function quarantineSeconds(string calldata clientId) external view delegated returns (uint64) {

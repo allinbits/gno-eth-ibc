@@ -770,6 +770,16 @@ contract GnoICS20Transfer is
         }
     }
 
+    /// @notice See IGnoICS20Controls: a route's limits for a token, with its buckets' current levels. Served here
+    /// rather than by the controls module, which it would take past EIP-170.
+    function limits(string calldata clientId, address token) external view returns (LimitsView memory v) {
+        GnoTransferStorage.TokenControls storage t = _gno().tokens[GnoTransferStorage.routeHash(clientId)][token];
+        v.set = t.set;
+        v.limits = t.limits;
+        v.receiveLevel = LeakyBucket.level(t.received, t.limits.dayCap, uint64(block.timestamp));
+        v.refundLevel = LeakyBucket.level(t.refunded, t.limits.refundCap, uint64(block.timestamp));
+    }
+
     function _gno() private pure returns (GnoTransferStorage.Layout storage) {
         return GnoTransferStorage.layout();
     }

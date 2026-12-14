@@ -453,6 +453,19 @@ contract IBCAdminKindsTest is ControlsFixture {
         assertEq(status, S.STATUS_SPENT, "a shift past 28");
         (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 999_999, 1e6, 1e6, 0, 0, 6));
         assertEq(status, S.STATUS_SPENT, "a receive maximum below one unit");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 999_999, 1e6, 0, 0, 6));
+        assertEq(status, S.STATUS_SPENT, "a day cap below one unit");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1e6, 1_999_999, 1_000_001, 6));
+        assertEq(status, S.STATUS_SPENT, "a send interval holding no whole unit");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1e6, 999_999, 0, 6));
+        assertEq(status, S.STATUS_SPENT, "a send maximum below one unit");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 0, 0, 0, 0, uint256(type(uint96).max), 28));
+        assertEq(status, S.STATUS_SPENT, "no maximum, a minimum past the last whole unit below 2^96");
+        // at the bounds: closed receives (0) with any shift, an interval of exactly one unit
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 0, 0, 0, 0, 0, 28));
+        assertEq(status, S.STATUS_RECORDED, "closed receives, the largest shift");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1, 2e6, 1_000_001, 6));
+        assertEq(status, S.STATUS_RECORDED, "an interval of exactly one unit");
     }
 
     function test_kind4_olderLooseningNeverUndoesANewerTightening() public {
