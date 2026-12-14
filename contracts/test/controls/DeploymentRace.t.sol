@@ -45,7 +45,7 @@ abstract contract RaceBase is Test, DeployGnoIBC {
         p.watch = [makeAddr("watch0"), makeAddr("watch1")];
         p.clientState.chainId = "gno-test";
         p.expectedLock = 1_000_000e6;
-        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0);
+        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0, 0);
         p.quarantineSeconds = 7 days;
         theirs = new MockLightClient();
     }
@@ -191,7 +191,7 @@ contract DeploymentRealClientTest is Fixtures, DeployGnoIBC {
         }
         p.watch = [makeAddr("watch0"), makeAddr("watch1")];
         p.expectedLock = 1_000_000e6;
-        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0);
+        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0, 0);
         p.quarantineSeconds = 7 days;
         vm.startPrank(deployer);
         d = _deploy(p);
@@ -261,7 +261,7 @@ contract DeploymentQuarantineTest is Fixtures, DeployGnoIBC {
         }
         p.watch = [makeAddr("watch0"), makeAddr("watch1")];
         p.expectedLock = 1_000_000e6;
-        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0);
+        p.gnotLimits = IGnoICS20ControlsTypes.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0, 0);
         p.quarantineSeconds = 7 days;
         vm.startPrank(deployer);
         d = _deploy(p);

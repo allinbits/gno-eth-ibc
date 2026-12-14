@@ -62,7 +62,7 @@ abstract contract ControlsFixture is Test, DeployGnoIBC {
     /// @notice The ugnot limits the deployment installs (the suites run an active route; `InactiveLaunchTest` the
     /// production launch, zero).
     function _gnotLimits() internal virtual returns (IGnoICS20ControlsTypes.Limits memory) {
-        return IGnoICS20ControlsTypes.Limits(GNOT_MAX, GNOT_DAY, GNOT_DAY, 0, 0);
+        return IGnoICS20ControlsTypes.Limits(GNOT_MAX, GNOT_DAY, GNOT_DAY, 0, 0, 0);
     }
 
     function setUp() public virtual {
@@ -116,7 +116,7 @@ abstract contract ControlsFixture is Test, DeployGnoIBC {
 
     /// @notice Governance by IBCAdmin directly (it holds ADMIN_ROLE), for unit tests of the transfer controls.
     function _setLimits(address token, uint256 maxPerMessage, uint256 dayCap, uint256 refundCap) internal {
-        _setLimits(clientId, token, IGnoICS20ControlsTypes.Limits(maxPerMessage, dayCap, refundCap, 0, 0));
+        _setLimits(clientId, token, IGnoICS20ControlsTypes.Limits(maxPerMessage, dayCap, refundCap, 0, 0, 0));
     }
 
     function _setLimits(string memory id, address token, IGnoICS20ControlsTypes.Limits memory l) internal {

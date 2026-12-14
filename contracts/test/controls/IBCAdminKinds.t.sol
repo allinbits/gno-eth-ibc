@@ -420,7 +420,7 @@ contract IBCAdminKindsTest is ControlsFixture {
     function test_kind4_whatLoosens() public {
         // a first setting always waits
         _decidePending(S.KIND_LIMITS, P.limits(clientId, address(usdc), 0, 0, 0, 0, 0));
-        _setLimits(clientId, address(usdc), T.Limits(10, 10, 10, 100, 10));
+        _setLimits(clientId, address(usdc), T.Limits(10, 10, 10, 100, 10, 0));
         // dropping the send maximum (0 = none) loosens
         _decidePending(S.KIND_LIMITS, P.limits(clientId, address(usdc), 10, 10, 10, 0, 10));
         // lowering the send minimum loosens
@@ -436,6 +436,23 @@ contract IBCAdminKindsTest is ControlsFixture {
         assertEq(status, S.STATUS_SPENT);
         (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(0), 0, 0, 0, 0, 0));
         assertEq(status, S.STATUS_SPENT);
+    }
+
+    /// @notice The token's shift (its unit on gno.land, ADR pr6375 §5.5): raising it (a coarser unit) tightens and
+    /// applies at once; lowering it (a finer unit) loosens and waits 7 days, so Ethereum's unit is never finer than
+    /// gno.land's while a change of precision is under way; limits that cannot pass one unit are spent.
+    function test_kind4_shift() public {
+        _setLimits(clientId, address(usdc), T.Limits(1e6, 1e6, 1e6, 0, 0, 3));
+        (uint64 seq, uint8 status) =
+            _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1e6, 0, 0, 6));
+        assertEq(status, S.STATUS_RECORDED);
+        assertEq(_state(seq), S.EXECUTED, "a coarser unit applies at once");
+        assertEq(ctl.limits(clientId, address(usdc)).limits.shift, 6);
+        _decidePending(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1e6, 0, 0, 5));
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 1e6, 1e6, 1e6, 0, 0, 29));
+        assertEq(status, S.STATUS_SPENT, "a shift past 28");
+        (, status) = _decide(S.KIND_LIMITS, P.limits(clientId, address(usdc), 999_999, 1e6, 1e6, 0, 0, 6));
+        assertEq(status, S.STATUS_SPENT, "a receive maximum below one unit");
     }
 
     function test_kind4_olderLooseningNeverUndoesANewerTightening() public {

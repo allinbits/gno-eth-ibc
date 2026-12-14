@@ -49,7 +49,25 @@ library GovParams {
         pure
         returns (bytes memory)
     {
-        return abi.encode(clientId, token, maxPerMessage, dayCap, refundCap, sendMax, sendMin);
+        return limits(clientId, token, maxPerMessage, dayCap, refundCap, sendMax, sendMin, 0);
+    }
+
+    /// @notice Kind 4 with the token's shift on gno.land (its unit there is 10^shift base units).
+    function limits(
+        string memory clientId,
+        address token,
+        uint256 maxPerMessage,
+        uint256 dayCap,
+        uint256 refundCap,
+        uint256 sendMax,
+        uint256 sendMin,
+        uint8 shift
+    )
+        internal
+        pure
+        returns (bytes memory)
+    {
+        return abi.encode(clientId, token, maxPerMessage, dayCap, refundCap, sendMax, sendMin, shift);
     }
 
     function voucher(

@@ -65,7 +65,7 @@ contract GnoICS20TransferTest is ControlsFixture {
     function test_governance_restrictedToAdmin() public {
         vm.expectRevert(abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, alice));
         vm.prank(alice);
-        ctl.setLimits(clientId, address(usdc), T.Limits(1, 1, 1, 0, 0));
+        ctl.setLimits(clientId, address(usdc), T.Limits(1, 1, 1, 0, 0, 0));
         vm.expectRevert(abi.encodeWithSelector(IAccessManaged.AccessManagedUnauthorized.selector, deployer));
         vm.prank(deployer);
         ctl.setQuarantine(clientId, 0);
@@ -99,13 +99,31 @@ contract GnoICS20TransferTest is ControlsFixture {
     function test_setLimits_refusesBadValues() public {
         vm.startPrank(address(admin));
         vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(0), T.Limits(1, 1, 1, 0, 0));
+        ctl.setLimits(clientId, address(0), T.Limits(1, 1, 1, 0, 0, 0));
         vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(1, uint256(type(uint128).max) + 1, 1, 0, 0));
+        ctl.setLimits(clientId, address(usdc), T.Limits(1, uint256(type(uint128).max) + 1, 1, 0, 0, 0));
         vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits(clientId, address(usdc), T.Limits(1, 1, 1, 5, 6));
+        ctl.setLimits(clientId, address(usdc), T.Limits(1, 1, 1, 5, 6, 0));
+        // the unit: a shift of at most 28; caps that let anything through let one unit through; a send interval
+        // that holds a whole unit (no maximum: up to 2^96 - 1)
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, 0, 29));
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(999, 1000, 1000, 0, 0, 3));
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 999, 1000, 0, 0, 3));
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1000, 1999, 1001, 3));
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 999, 0, 3));
+        vm.expectRevert(T.GnoBadLimits.selector);
+        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, uint256(type(uint96).max), 28));
         vm.expectRevert(T.GnoBadLimits.selector);
         ctl.setQuarantine(clientId, 366 days);
+        // at the bounds: closed receives (0) with any shift, the largest shift, an interval of exactly one unit
+        ctl.setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, 0, 28));
+        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1, 2000, 1001, 3));
+        ctl.setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1, 1000, 0, 3));
         vm.stopPrank();
     }
 
@@ -230,7 +248,7 @@ contract GnoICS20TransferTest is ControlsFixture {
     }
 
     function test_send_native_minAndMax() public {
-        _setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 100, 10));
+        _setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 100, 10, 0));
         _sendExpectRevert(
             alice, address(usdc), 9, clientId, abi.encodeWithSelector(T.GnoSendBelowMin.selector, address(usdc), 9, 10)
         );
@@ -242,6 +260,30 @@ contract GnoICS20TransferTest is ControlsFixture {
             abi.encodeWithSelector(T.GnoSendAboveMax.selector, address(usdc), 101, 100)
         );
         _send(alice, address(usdc), 100, clientId);
+    }
+
+    /// @notice A send must be a whole number of the token's units on gno.land (10^shift base units, ADR pr6375
+    /// §5.5): one that is not would be refused there and refunded after a round trip, so it is refused here, before
+    /// anything is escrowed.
+    function test_send_native_wholeUnitsOnly() public {
+        _setLimits(clientId, address(usdc), T.Limits(0, 0, 0, 0, 1000, 3));
+        _sendExpectRevert(
+            alice,
+            address(usdc),
+            1500,
+            clientId,
+            abi.encodeWithSelector(T.GnoSendNotWholeUnit.selector, address(usdc), 1500, 1000)
+        );
+        _sendExpectRevert(
+            alice,
+            address(usdc),
+            2001,
+            clientId,
+            abi.encodeWithSelector(T.GnoSendNotWholeUnit.selector, address(usdc), 2001, 1000)
+        );
+        uint256 before = usdc.balanceOf(alice);
+        _send(alice, address(usdc), 2000, clientId);
+        assertEq(before - usdc.balanceOf(alice), 2000, "a whole number of units escrowed");
     }
 
     function test_send_native_pausedByFlag_voucherReturnNever() public {

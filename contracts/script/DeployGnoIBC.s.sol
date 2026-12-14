@@ -151,7 +151,8 @@ contract DeployGnoIBC is Script {
                 p.activationLimits.dayCap,
                 p.activationLimits.refundCap,
                 uint256(0),
-                uint256(0)
+                uint256(0),
+                uint8(0) // shift: ugnot is gno-native, its unit on gno.land is its base unit
             )
         );
         j = j.serialize("clientId", d.clientId);

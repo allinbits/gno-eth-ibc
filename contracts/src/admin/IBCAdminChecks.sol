@@ -22,9 +22,9 @@ contract IBCAdminChecks {
         } else if (kind == S.KIND_SEATS) {
             e = abi.encode(abi.decode(p, (IGuardians.SeatKey[])));
         } else if (kind == S.KIND_LIMITS) {
-            (string memory a, address b, uint256 c, uint256 d, uint256 f, uint256 g, uint256 h) =
-                abi.decode(p, (string, address, uint256, uint256, uint256, uint256, uint256));
-            e = abi.encode(a, b, c, d, f, g, h);
+            (string memory a, address b, uint256 c, uint256 d, uint256 f, uint256 g, uint256 h, uint8 i) =
+                abi.decode(p, (string, address, uint256, uint256, uint256, uint256, uint256, uint8));
+            e = abi.encode(a, b, c, d, f, g, h, i);
         } else if (kind == S.KIND_VOUCHER) {
             (string memory a, string memory b, address c, bytes32 d) = abi.decode(p, (string, string, address, bytes32));
             e = abi.encode(a, b, c, d);

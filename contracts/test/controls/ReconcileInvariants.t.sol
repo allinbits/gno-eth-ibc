@@ -628,7 +628,7 @@ contract ReconcileHandler is Test {
         if (limited[token]) return;
         vm.prank(address(admin));
         // usdc's refund meter is small, so refunds queue and claims pay them
-        ctl.setLimits(_live(), token, T.Limits(1e24, 1e25, token == tokens[0] ? 50 : 1e24, 0, 0));
+        ctl.setLimits(_live(), token, T.Limits(1e24, 1e25, token == tokens[0] ? 50 : 1e24, 0, 0, 0));
         limited[token] = true;
     }
 

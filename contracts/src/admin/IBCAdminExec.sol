@@ -23,7 +23,7 @@ import { IGuardians } from "../interfaces/IGuardians.sol";
 import { IGnoICS20Controls, IGnoICS20ControlsTypes } from "../interfaces/IGnoICS20Controls.sol";
 import { IGnoLightClientStatus } from "../interfaces/IGnoLightClientStatus.sol";
 import { Guardians } from "../lib/Guardians.sol";
-import { LeakyBucket } from "../lib/LeakyBucket.sol";
+import { TokenLimits } from "../lib/TokenLimits.sol";
 import { IBCAdminStorage as S } from "./IBCAdminStorage.sol";
 import { FrozenLightClient } from "./FrozenLightClient.sol";
 import { IGnoLightClientMsgs } from "../msgs/IGnoLightClientMsgs.sol";
@@ -183,8 +183,8 @@ contract IBCAdminExec is IIBCAdmin {
         pure
         returns (string memory clientId, address token, IGnoICS20ControlsTypes.Limits memory l)
     {
-        (clientId, token, l.maxPerMessage, l.dayCap, l.refundCap, l.sendMax, l.sendMin) =
-            abi.decode(p, (string, address, uint256, uint256, uint256, uint256, uint256));
+        (clientId, token, l.maxPerMessage, l.dayCap, l.refundCap, l.sendMax, l.sendMin, l.shift) =
+            abi.decode(p, (string, address, uint256, uint256, uint256, uint256, uint256, uint8));
     }
 
     /// @notice The settings `supersede` orders, keyed by route key (so every client id of a route shares them).
@@ -197,13 +197,13 @@ contract IBCAdminExec is IIBCAdmin {
     }
 
     function _validLimits(address token, IGnoICS20ControlsTypes.Limits memory l) private pure returns (bool) {
-        return token != address(0) && l.dayCap <= LeakyBucket.MAX_CAP && l.refundCap <= LeakyBucket.MAX_CAP
-            && (l.sendMax == 0 || l.sendMin <= l.sendMax);
+        return TokenLimits.valid(token, l);
     }
 
     /// @notice Whether new limits loosen any field: a first setting always does (unset limits refuse everything);
     /// raising the receive maximum, the day cap, the refund cap or the send maximum (0 = none, the loosest), or
-    /// lowering the send minimum.
+    /// lowering the send minimum or the shift (a finer unit lets more amounts through; a coarser one applies at once,
+    /// the order a change of gno.land's precision needs: ADR pr6375 §5.5).
     function _loosens(
         IGnoICS20ControlsTypes.LimitsView memory cur,
         IGnoICS20ControlsTypes.Limits memory n
@@ -216,7 +216,7 @@ contract IBCAdminExec is IIBCAdmin {
         IGnoICS20ControlsTypes.Limits memory c = cur.limits;
         bool sendMaxLoosens = c.sendMax != 0 && (n.sendMax == 0 || n.sendMax > c.sendMax);
         return n.maxPerMessage > c.maxPerMessage || n.dayCap > c.dayCap || n.refundCap > c.refundCap || sendMaxLoosens
-            || n.sendMin < c.sendMin;
+            || n.sendMin < c.sendMin || n.shift < c.shift;
     }
 
     // ============================================================================================ execution ==

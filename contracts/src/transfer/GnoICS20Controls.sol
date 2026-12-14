@@ -15,6 +15,7 @@ import { IGnoLightClientStatus } from "../interfaces/IGnoLightClientStatus.sol";
 import { IGuardians } from "../interfaces/IGuardians.sol";
 import { Guardians } from "../lib/Guardians.sol";
 import { LeakyBucket } from "../lib/LeakyBucket.sol";
+import { TokenLimits } from "../lib/TokenLimits.sol";
 import { GnoTransferStorage } from "./GnoTransferStorage.sol";
 
 /// @title The governance, guardian, claim and view functions of GnoICS20Transfer's controls
@@ -304,11 +305,7 @@ contract GnoICS20Controls is IGnoICS20ControlsTypes, ReentrancyGuardTransient, A
         restricted
         nonReentrant
     {
-        require(
-            token != address(0) && l.dayCap <= LeakyBucket.MAX_CAP && l.refundCap <= LeakyBucket.MAX_CAP
-                && (l.sendMax == 0 || l.sendMin <= l.sendMax),
-            GnoBadLimits()
-        );
+        require(TokenLimits.valid(token, l), GnoBadLimits());
         // receive limits (which enable receives) wait for the route's quarantine
         require(GnoTransferStorage.routeFor(clientId).quarantineArmed, GnoBadLimits());
         GnoTransferStorage.TokenControls storage t = _g().tokens[GnoTransferStorage.routeHash(clientId)][token];
