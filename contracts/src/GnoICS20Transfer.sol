@@ -45,6 +45,7 @@ import { IGnoICS20ControlsTypes } from "./interfaces/IGnoICS20Controls.sol";
 import { IGnoLightClientStatus } from "./interfaces/IGnoLightClientStatus.sol";
 import { Guardians } from "./lib/Guardians.sol";
 import { LeakyBucket } from "./lib/LeakyBucket.sol";
+import { TokenLimits } from "./lib/TokenLimits.sol";
 import { GnoTransferStorage } from "./transfer/GnoTransferStorage.sol";
 
 using SafeERC20 for IERC20;
@@ -769,6 +770,16 @@ contract GnoICS20Transfer is
         }
     }
 
+    /// @notice See IGnoICS20Controls: a route's limits for a token, with its buckets' current levels. Served here
+    /// rather than by the controls module, which it would take past EIP-170.
+    function limits(string calldata clientId, address token) external view returns (LimitsView memory v) {
+        GnoTransferStorage.TokenControls storage t = _gno().tokens[GnoTransferStorage.routeHash(clientId)][token];
+        v.set = t.set;
+        v.limits = t.limits;
+        v.receiveLevel = LeakyBucket.level(t.received, t.limits.dayCap, uint64(block.timestamp));
+        v.refundLevel = LeakyBucket.level(t.refunded, t.limits.refundCap, uint64(block.timestamp));
+    }
+
     function _gno() private pure returns (GnoTransferStorage.Layout storage) {
         return GnoTransferStorage.layout();
     }
@@ -819,7 +830,8 @@ contract GnoICS20Transfer is
     }
 
     /// @notice A token leaving through escrow (not a returning voucher): refused on a closed route, under a flag or
-    /// an emergency recovery of the route, without limits, or outside `sendMin`/`sendMax`.
+    /// an emergency recovery of the route, without limits, outside `sendMin`/`sendMax`, or when not a whole number of
+    /// the token's units on gno.land (10^`shift`), which gno.land would refuse (ADR pr6375 §5.5).
     function _checkEscrowedSend(string calldata clientId, address token, uint256 amount) private view {
         GnoTransferStorage.Layout storage g = _gno();
         bytes32 route = GnoTransferStorage.routeHash(clientId);
@@ -835,6 +847,8 @@ contract GnoICS20Transfer is
         require(sendMax == 0 || amount <= sendMax, GnoSendAboveMax(token, amount, sendMax));
         uint256 sendMin = t.limits.sendMin;
         require(amount >= sendMin, GnoSendBelowMin(token, amount, sendMin));
+        uint256 unit = TokenLimits.unit(t.limits.shift);
+        require(amount % unit == 0, GnoSendNotWholeUnit(token, amount, unit));
     }
 
     /// @notice Writes the packet's send record (§7.13), in the transaction of the send.

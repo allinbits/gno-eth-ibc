@@ -549,10 +549,10 @@ contract ReviewRegressionsTest is ControlsFixture {
     // ================================================================ #4 a cap change never rewrites the past ==
 
     function test_r4_lowerCap_afterFullDrain() public {
-        _setLimits(clientId, address(ugnot), T.Limits(100, 100, 100, 0, 0));
+        _setLimits(clientId, address(ugnot), T.Limits(100, 100, 100, 0, 0, 0));
         assertTrue(_isSuccessAck(_gnotIn(100, bob)));
         _skip(1 days); // drained in full at 100/day
-        _setLimits(clientId, address(ugnot), T.Limits(1, 1, 1, 0, 0));
+        _setLimits(clientId, address(ugnot), T.Limits(1, 1, 1, 0, 0, 0));
         assertEq(ctl.limits(clientId, address(ugnot)).receiveLevel, 0);
         assertTrue(_isSuccessAck(_gnotIn(1, bob)));
     }
@@ -841,7 +841,7 @@ contract ReviewRegressionsTest is ControlsFixture {
         p.guardians = G;
         p.watch = W;
         p.expectedLock = 100_000e6;
-        p.gnotLimits = T.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0);
+        p.gnotLimits = T.Limits(25_000e6, 100_000e6, 100_000e6, 0, 0, 0);
         vm.expectRevert("limits above the expected lock's");
         this.deployWith(p);
     }
@@ -2414,7 +2414,7 @@ contract ReviewRegressionsTest is ControlsFixture {
     // ============================================================== #20 send variants and reentrancy ==
 
     function test_r20_permit2Send_isControlledAndRecorded() public {
-        _setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1000, 100, 10));
+        _setLimits(clientId, address(usdc), T.Limits(1000, 1000, 1000, 100, 10, 0));
         address permit2 = ics20.getPermit2();
         vm.prank(alice);
         usdc.approve(permit2, type(uint256).max);
@@ -2784,9 +2784,9 @@ contract ReviewRegressionsTest is ControlsFixture {
     function test_r19_2_limitsWaitForTheQuarantine() public {
         vm.startPrank(address(admin));
         vm.expectRevert(T.GnoBadLimits.selector);
-        ctl.setLimits("gnoland-77", address(usdc), T.Limits(1, 1, 1, 0, 0));
+        ctl.setLimits("gnoland-77", address(usdc), T.Limits(1, 1, 1, 0, 0, 0));
         ctl.setQuarantine("gnoland-77", 7 days);
-        ctl.setLimits("gnoland-77", address(usdc), T.Limits(1, 1, 1, 0, 0));
+        ctl.setLimits("gnoland-77", address(usdc), T.Limits(1, 1, 1, 0, 0, 0));
         vm.stopPrank();
     }
 
@@ -2810,7 +2810,7 @@ contract ReviewRegressionsTest is ControlsFixture {
         admin.execute(seq);
         vm.startPrank(address(admin));
         ctl.setQuarantine("gnoland-2", 0);
-        ctl.setLimits("gnoland-2", address(usdc), T.Limits(1000, 1000, 1000, 0, 0));
+        ctl.setLimits("gnoland-2", address(usdc), T.Limits(1000, 1000, 1000, 0, 0, 0));
         vm.stopPrank();
         _send(alice, address(usdc), 1, "gnoland-2");
         assertTrue(ics20.getEscrow("gnoland-2") != address(0));
@@ -3096,7 +3096,7 @@ contract ReviewRegressionsTest is ControlsFixture {
 /// first decision.
 contract InactiveLaunchTest is ControlsFixture {
     function _gnotLimits() internal pure override returns (T.Limits memory) {
-        return T.Limits(0, 0, 0, 0, 0);
+        return T.Limits(0, 0, 0, 0, 0, 0);
     }
 
     function test_d3_4_inactiveUntilActivated() public {
@@ -3139,11 +3139,11 @@ contract LaunchParamsTest is ControlsFixture {
         vm.setEnv("GNOT_DAY_CAP", "1000");
         vm.setEnv("GNOT_REFUND_CAP", "900");
         (T.Limits memory launch, T.Limits memory activation) = this.paramsLimits();
-        assertEq(abi.encode(launch), abi.encode(T.Limits(0, 0, 0, 0, 0)), "launches inactive");
-        assertEq(abi.encode(activation), abi.encode(T.Limits(700, 1000, 900, 0, 0)), "the chosen, lowered limits");
+        assertEq(abi.encode(launch), abi.encode(T.Limits(0, 0, 0, 0, 0, 0)), "launches inactive");
+        assertEq(abi.encode(activation), abi.encode(T.Limits(700, 1000, 900, 0, 0, 0)), "the chosen, lowered limits");
         vm.setEnv("LAUNCH_ACTIVE", "true");
         (launch,) = this.paramsLimits();
-        assertEq(abi.encode(launch), abi.encode(T.Limits(700, 1000, 900, 0, 0)), "testing: active at launch");
+        assertEq(abi.encode(launch), abi.encode(T.Limits(700, 1000, 900, 0, 0, 0)), "testing: active at launch");
         vm.setEnv("LAUNCH_ACTIVE", "false");
         vm.setEnv("GNOT_MAX_PER_MESSAGE", "0");
         vm.setEnv("GNOT_DAY_CAP", "0");

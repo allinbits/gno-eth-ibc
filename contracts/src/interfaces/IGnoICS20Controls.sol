@@ -12,13 +12,16 @@ import { IGuardians } from "./IGuardians.sol";
 /// the voucher registry follow the route when `migrateRoute` re-points a new client id at it.
 interface IGnoICS20ControlsTypes {
     /// @notice A route's limits for one token. Receive: `maxPerMessage` and a leaky-bucket `dayCap`. Refunds: a
-    /// leaky-bucket `refundCap`. Sends of escrowed (Ethereum-native) tokens: `sendMax`/`sendMin`, 0 = unset.
+    /// leaky-bucket `refundCap`. Sends of escrowed (Ethereum-native) tokens: `sendMax`/`sendMin`, 0 = unset, and whole
+    /// units of 10^`shift` only: the token's unit on gno.land (ADR pr6375 §5.5), 0 to 28, which gno.land's governance
+    /// fills in from the denom's configuration there (`TokenLimits`).
     struct Limits {
         uint256 maxPerMessage;
         uint256 dayCap;
         uint256 refundCap;
         uint256 sendMax;
         uint256 sendMin;
+        uint8 shift;
     }
 
     /// @notice Limits as read back, with the buckets' current levels.
@@ -162,6 +165,8 @@ interface IGnoICS20ControlsTypes {
     error GnoOverDayCap(address token, uint256 amount, uint256 dayCap);
     error GnoSendAboveMax(address token, uint256 amount, uint256 sendMax);
     error GnoSendBelowMin(address token, uint256 amount, uint256 sendMin);
+    /// @notice A send that is not a whole number of the token's units on gno.land, which gno.land would refuse.
+    error GnoSendNotWholeUnit(address token, uint256 amount, uint256 unit);
     error GnoRefundsHeld(string clientId);
     error GnoBadLimits();
     error GnoBadRoute();

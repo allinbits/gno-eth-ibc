@@ -70,8 +70,8 @@ contract GovVectorsTest is ControlsFixture {
             "kind4-limits",
             3,
             4,
-            "(string clientId = \"client-0\", address token = 0x3333333333333333333333333333333333333333, uint256 maxPerMessage = 25000000000, uint256 dayCap = 100000000000, uint256 refundCap = 100000000000, uint256 sendMax = 0, uint256 sendMin = 0)",
-            P.limits("client-0", 0x3333333333333333333333333333333333333333, 25_000e6, 100_000e6, 100_000e6, 0, 0)
+            "(string clientId = \"client-0\", address token = 0x3333333333333333333333333333333333333333, uint256 maxPerMessage = 25000000000, uint256 dayCap = 100000000000, uint256 refundCap = 100000000000, uint256 sendMax = 0, uint256 sendMin = 0, uint8 shift = 6)",
+            P.limits("client-0", 0x3333333333333333333333333333333333333333, 25_000e6, 100_000e6, 100_000e6, 0, 0, 6)
         );
         _deliver(
             "kind5-voucher",

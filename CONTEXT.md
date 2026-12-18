@@ -171,17 +171,15 @@ ICS20 carries raw base units; decimals are display metadata.
   `ICS20Transfer.setCustomERC20`). So `GnoVoucher` (fixed name/symbol/decimals, mint/burn only by ICS20) is
   deployed and registered **before the first transfer**: ugnot as "Gno.land"/GNOT/6 by `DeployGnoIBC`,
   others with `RegisterGnoDenom.s.sol`. Once a denom has a token, `setCustomERC20` refuses it.
-- **Ethereum tokens on gno — OPEN**: gno vouchers are GRC20s (`p/nt/grc20/v0`), int64 throughout, and the
-  transfer app parses amounts with `AmountInt64`. Gnoswap and grc20reg are int64 too. So an 18-decimal ERC20
-  is capped at ~9.22 tokens (per transfer and total supply); excess gets an error ack and refund. Proposed
-  (not built): a per-token **6-decimal wrapper** on Ethereum (factory; `wrap` takes only whole multiples of
-  10^(d−6), refunds ETH dust; `unwrap`; `wrapAndSend` helper), no ICS20 changes, tokens ≤ ~9 decimals
-  (USDC, WBTC) bridged directly. Alternatives considered: forking ICS20 to scale (touches audited code),
-  256-bit vouchers on gno (incompatible with every GRC20 consumer), accepting the cap.
+- **Ethereum tokens on gno — decided (ADR pr6375 §5.5, R20)**: on a chain with int64 amounts (gnoland-1) gno.land
+  keeps a token to a governed number of decimals (`Decimals`, `Shift` per denom; launch rule min(decimals, 6)),
+  while the wire and Ethereum keep all of them: no wrapper (E10 superseded), no ICS20 scaling. gno.land refuses a
+  receive that is not a whole unit; Ethereum's transfer app refuses such a send at the source (kind 4's `shift`,
+  filled in by gno.land's ibcgov from the denom's configuration). Built on gno-realms `feat/int64-precision`
+  (allinbits/gno-realms#105) and this repo's `feat/wire-unit`.
 
 ## Open items
 
-- **Decide and build the Ethereum → gno decimals solution** (above).
 - **Relayer bug**: `relay-gno-acks` re-sent an ack `relay-eth` had just delivered (stale read); the router
   no-oped it (wasted ~398k gas). Read the commitment at the latest receipt's block before sending.
 - **Prune/slim consensus states** of the gno Ethereum client (each update stores ~6 KB, deposit never
